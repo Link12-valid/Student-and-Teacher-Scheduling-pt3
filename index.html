@@ -7,32 +7,52 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <div class="left">
-    <div class="brand">LabSync</div>
-    <div class="seg" role="tablist" aria-label="Session">
-      <button type="button" class="stab on" data-s="pagi">Sesi Pagi</button>
-      <button type="button" class="stab" data-s="petang">Sesi Petang</button>
+<div class="app">
+  <aside class="side">
+    <div class="logo"><span class="mark">L</span><span>LabSync</span></div>
+    <div class="period"><small>School year</small><b id="yr"></b></div>
+    <nav>
+      <small>Session</small>
+      <button type="button" class="nav stab on" data-s="pagi">Sesi Pagi</button>
+      <button type="button" class="nav stab" data-s="petang">Sesi Petang</button>
+      <small>Labs</small>
+      <div id="labNav"></div>
+    </nav>
+  </aside>
+
+  <div class="content">
+    <div class="topbar">
+      <div class="crumb"><span>Timetables</span><i>›</i><b id="crumb"></b></div>
+      <div class="tbtns">
+        <button type="button" class="tb" id="printBtn">Print / Save PDF</button>
+        <button type="button" class="tb solid" id="addBtn">+ Add Session</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="panel">
+        <div class="tabs"><span class="tab on">Weekly</span></div>
+        <div class="body">
+          <aside class="filters">
+            <h3>Filters</h3>
+            <label>Select view
+              <select id="vMode">
+                <option value="lab">Lab</option>
+                <option value="teacher">Teacher</option>
+                <option value="cls">Class</option>
+              </select>
+            </label>
+            <label>Select entry <select id="vValue"></select></label>
+            <p class="empty" id="empty"></p>
+            <div class="list" id="list"></div>
+          </aside>
+          <div class="sheet"><div class="grid" id="grid"></div></div>
+        </div>
+      </div>
+      <div class="foot"><span id="gen"></span><span>Click an empty period to book it · click a session to edit · drag to reschedule</span></div>
     </div>
   </div>
-  <div class="actions">
-    <select id="vMode" aria-label="View by">
-      <option value="lab">View by Lab</option>
-      <option value="teacher">View by Teacher</option>
-      <option value="cls">View by Class</option>
-    </select>
-    <select id="vValue" aria-label="Choose"></select>
-    <button type="button" class="btn2" id="printBtn">Print / Save PDF</button>
-    <button type="button" class="btn1" id="addBtn">+ Add Session</button>
-  </div>
-</header>
-
-<main>
-  <h1 id="title"></h1>
-  <p class="empty" id="empty"></p>
-  <div class="sheet"><div class="grid" id="grid"></div></div>
-  <div class="foot"><span id="gen"></span><span>Click an empty period to book it · click a session to edit · drag to reschedule</span></div>
-</main>
+</div>
 
 <div class="backdrop" id="modal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
