@@ -3,27 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lab Timetable</title>
+<title>LabSync — Lab Timetable</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
-  <form id="f" autocomplete="off">
-    <label>Lab <select id="lab"></select></label>
-    <label>Day <select id="day"></select></label>
-    <label>Start period <select id="start"></select></label>
-    <label>Periods <select id="len"></select></label>
-    <label>Teacher <input id="teacher" required maxlength="40" placeholder="e.g. MS. TAN"></label>
-    <label>Class <input id="cls" required maxlength="30" placeholder="e.g. 4 BESTARI"></label>
-    <button class="add" type="submit">Add session</button>
-  </form>
-  <div class="msg" id="msg" role="status" aria-live="polite"></div>
+<header>
+  <div class="left">
+    <div class="brand">LabSync</div>
+    <div class="seg" role="tablist" aria-label="Session">
+      <button type="button" class="stab on" data-s="pagi">Sesi Pagi</button>
+      <button type="button" class="stab" data-s="petang">Sesi Petang</button>
+    </div>
+  </div>
+  <div class="actions">
+    <select id="vMode" aria-label="View by">
+      <option value="lab">View by Lab</option>
+      <option value="teacher">View by Teacher</option>
+      <option value="cls">View by Class</option>
+    </select>
+    <select id="vValue" aria-label="Choose"></select>
+    <button type="button" class="btn2" id="printBtn">Print / Save PDF</button>
+    <button type="button" class="btn1" id="addBtn">+ Add Session</button>
+  </div>
+</header>
 
-  <nav class="tabs" id="tabs" aria-label="Lab"></nav>
+<main>
   <h1 id="title"></h1>
+  <p class="empty" id="empty"></p>
   <div class="sheet"><div class="grid" id="grid"></div></div>
-  <div class="foot"><span id="gen"></span><span>Click an empty period to book it. Drag a session to reschedule it.</span></div>
+  <div class="foot"><span id="gen"></span><span>Click an empty period to book it · click a session to edit · drag to reschedule</span></div>
 </main>
+
+<div class="backdrop" id="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <h2 id="mTitle">Add session</h2>
+    <form id="f" autocomplete="off">
+      <label>Lab <select id="mLab"></select></label>
+      <label>Day <select id="mDay"></select></label>
+      <label>Start period <select id="mStart"></select></label>
+      <label>Length <select id="mLen"></select></label>
+      <label>Teacher <input id="mTeacher" list="dlT" required maxlength="40" placeholder="e.g. Cikgu Aina"></label>
+      <label>Class <input id="mCls" list="dlC" required maxlength="30" placeholder="e.g. 4 Alpha"></label>
+      <label class="wide">Subject (optional) <input id="mSubject" maxlength="40" placeholder="e.g. Kimia / Amali"></label>
+      <datalist id="dlT"></datalist><datalist id="dlC"></datalist>
+      <p class="err wide" id="mErr" role="alert"></p>
+      <div class="mact wide">
+        <button type="button" class="btn-del" id="mDel">Delete</button>
+        <span class="sp"></span>
+        <button type="button" class="btn2" id="mCancel">Cancel</button>
+        <button type="submit" class="btn1">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="script.js"></script>
 </body>
 </html>
