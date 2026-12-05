@@ -113,4 +113,31 @@
       ev.stopPropagation();
       entries=entries.filter(function(o){return o.id!==e.id});
       lastDeleted=e;save();render();
-      say("Deleted "+e.cls+".",true,funct
+      say("Deleted "+e.cls+".",true,function(){
+        if(lastDeleted&&!conflict(lastDeleted)){entries.push(lastDeleted);save();render();say("Restored "+lastDeleted.cls+".",true);lastDeleted=null}
+        else say("Can’t restore: that slot is taken now.",false);
+      });
+    };
+    d.appendChild(x);
+    d.addEventListener("dragstart",function(ev){
+      ev.dataTransfer.setData("text/plain",e.id);ev.dataTransfer.effectAllowed="move";
+      setTimeout(function(){d.classList.add("dragging");$("grid").classList.add("drag")},0);
+    });
+    d.addEventListener("dragend",function(){d.classList.remove("dragging");$("grid").classList.remove("drag")});
+    return d;
+  }
+
+  function move(id,day,start){
+    var e=entries.filter(function(o){return o.id===id})[0];
+    if(!e||(e.day===day&&e.start===start))return;
+    var next={id:e.id,lab:e.lab,day:day,start:start,len:e.len,teacher:e.teacher,cls:e.cls};
+    var err=conflict(next,e.id);
+    if(err){say(err,false);return}
+    e.day=day;e.start=start;save();render();
+    say("Moved "+e.cls+" to "+DAYNAMES[day]+", period "+start+".",true);
+  }
+
+  var n=new Date();
+  $("gen").textContent="Timetable generated: "+n.getDate()+"/"+(n.getMonth()+1)+"/"+n.getFullYear();
+  render();
+})();
