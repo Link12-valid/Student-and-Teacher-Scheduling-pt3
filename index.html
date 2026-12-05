@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab Timetable</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <form id="f" autocomplete="off">
+    <label>Lab <select id="lab"></select></label>
+    <label>Day <select id="day"></select></label>
+    <label>Start period <select id="start"></select></label>
+    <label>Periods <select id="len"></select></label>
+    <label>Teacher <input id="teacher" required maxlength="40" placeholder="e.g. MS. TAN"></label>
+    <label>Class <input id="cls" required maxlength="30" placeholder="e.g. 4 BESTARI"></label>
+    <button class="add" type="submit">Add session</button>
+  </form>
+  <div class="msg" id="msg" role="status" aria-live="polite"></div>
+
+  <nav class="tabs" id="tabs" aria-label="Lab"></nav>
+  <h1 id="title"></h1>
+  <div class="sheet"><div class="grid" id="grid"></div></div>
+  <div class="foot"><span id="gen"></span><span>Click an empty period to book it. Drag a session to reschedule it.</span></div>
+</main>
+<script src="script.js"></script>
+</body>
+</html>
