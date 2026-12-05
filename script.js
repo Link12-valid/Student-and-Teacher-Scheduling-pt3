@@ -1,14 +1,15 @@
 (function(){
-  var DAYS=["Isnin","Selasa","Rabu","Khamis","Jumaat"];
+  var DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday"];
   var LABS=["Lab 1","Lab 2","Lab 3","Lab 4"];
+  var SNAME={pagi:"Sesi Pagi",petang:"Sesi Petang"};
   // P = [start,end] of each period; B = breaks that sit after these period numbers.
   var SESSIONS={
     pagi:{P:[["7:00","7:30"],["7:30","8:00"],["8:00","8:30"],["8:30","9:00"],["9:20","9:50"],["9:50","10:20"],["10:20","10:50"],["10:50","11:20"],["11:20","11:50"],["11:50","12:20"],["12:20","12:50"],["13:10","13:40"],["13:40","14:10"],["14:10","14:40"],["14:40","15:10"]],B:[4,11]},
     petang:{P:[["12:50","13:30"],["13:30","14:10"],["14:10","14:50"],["14:50","15:30"],["16:00","16:40"],["16:40","17:20"],["17:20","18:00"],["18:00","18:30"]],B:[4]}
   };
-  var PALETTE=[["#f1edfa","#7b00ff","#6500d4"],["#e6f7f4","#0d9488","#0f766e"],["#fff1f2","#e11d48","#be123c"],
-               ["#eff6ff","#2563eb","#1d4ed8"],["#fefce8","#ca8a04","#a16207"],["#fdf4ff","#c026d3","#a21caf"]];
-  var KEY="labsync-v3", entries=[], session="pagi", mode="lab", value=LABS[0], editing=null, lastDeleted=null, tt=0;
+  // [background, text colour]
+  var PALETTE=[["#9c27b0","#fff"],["#2196f3","#fff"],["#f44336","#fff"],["#673ab7","#fff"],["#c6ef1a","#1a1a1a"],["#009688","#fff"],["#ff9800","#1a1a1a"],["#e91e63","#fff"]];
+  var KEY="labsync-v4", entries=[], session="pagi", mode="lab", value=LABS[0], editing=null, lastDeleted=null, tt=0;
   try{var s=localStorage.getItem(KEY);if(s)entries=JSON.parse(s)}catch(e){}
   if(!entries.length)entries=[
     {id:uid(),session:"pagi",lab:"Lab 1",day:0,start:2,len:2,teacher:"Cikgu Aina",cls:"4 Alpha",subject:"Sains"},
@@ -24,12 +25,15 @@
   function el(t,c,x){var d=document.createElement(t);if(c)d.className=c;if(x!=null)d.textContent=x;return d}
   function opt(sel,v,t){var o=document.createElement("option");o.value=v;o.textContent=t;sel.appendChild(o)}
   function same(a,b){return String(a).trim().toLowerCase()===String(b).trim().toLowerCase()}
+  function pad(t){return t.length<5?"0"+t:t}
   function S(){return SESSIONS[session]}
   function seg(p){var n=0;S().B.forEach(function(b){if(b<p)n++});return n}
-  function col(p){return 1+p+seg(p)}
-  function place(d,row,c,span){d.style.gridRow=row;d.style.gridColumn=c+(span?" / span "+span:"")}
-  function canon(field,v){for(var i=0;i<entries.length;i++)if(same(entries[i][field],v))return entries[i][field];return v}
-  function theme(name){var h=0,n=String(name).trim().toLowerCase();for(var i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))>>>0;return PALETTE[h%PALETTE.length]}
+  function rowOf(p){return 1+p+seg(p)}                  // grid row of a period
+  function brow(i){return 1+S().B[i]+i+1}               // grid row of a break
+  function pl(d,row,c,span){d.style.gridRow=row+(span?" / span "+span:"");d.style.gridColumn=c}
+  function canon(f,v){for(var i=0;i<entries.length;i++)if(same(entries[i][f],v))return entries[i][f];return v}
+  function theme(k){var h=0,n=String(k).trim().toLowerCase();for(var i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))>>>0;return PALETTE[h%PALETTE.length]}
+  function uniq(v,i,a){return a.indexOf(v)===i}
 
   function toast(t,bad,undo){
     var d=$("toast");d.className="toast on"+(bad?" bad":"");d.textContent=t;
@@ -53,43 +57,50 @@
     return "";
   }
 
-  function field(){return mode}
   function refreshValues(){
-    var items=mode==="lab"?LABS:entries.map(function(e){return e[mode]}).filter(function(v,i,a){return a.indexOf(v)===i}).sort();
+    var items=mode==="lab"?LABS:entries.map(function(e){return e[mode]}).filter(uniq).sort();
     var sel=$("vValue");sel.innerHTML="";
     items.forEach(function(v){opt(sel,v,v)});
     if(items.indexOf(value)<0)value=items[0]||"";
     sel.value=value;
     $("empty").textContent=items.length?"":"Nothing here yet. Use + Add Session to create the first one.";
     var dt=$("dlT"),dc=$("dlC");dt.innerHTML="";dc.innerHTML="";
-    entries.map(function(e){return e.teacher}).filter(function(v,i,a){return a.indexOf(v)===i}).forEach(function(v){opt(dt,v,"")});
-    entries.map(function(e){return e.cls}).filter(function(v,i,a){return a.indexOf(v)===i}).forEach(function(v){opt(dc,v,"")});
+    entries.map(function(e){return e.teacher}).filter(uniq).forEach(function(v){opt(dt,v,"")});
+    entries.map(function(e){return e.cls}).filter(uniq).forEach(function(v){opt(dc,v,"")});
   }
 
-  function render(){
-    var s=S(),n=s.P.length;
-    $("title").textContent=value||"Timetable";
-    var cols=["96px"],g=$("grid");
-    for(var p=1;p<=n;p++){cols.push("minmax(66px,1fr)");if(s.B.indexOf(p)>-1)cols.push("34px")}
-    g.style.gridTemplateColumns=cols.join(" ");
-    g.style.minWidth=(96+n*66+s.B.length*34)+"px";
-    g.innerHTML="";
+  // Text lines for a session, leaving out whatever the current view is already about.
+  function parts(e){
+    return [e.subject,e.cls,e.teacher,e.lab].filter(function(v,i){
+      return v&&!(i===1&&mode==="cls")&&!(i===2&&mode==="teacher")&&!(i===3&&mode==="lab");
+    });
+  }
+  function paint(d,e){var t=theme(e.subject||e.cls);d.style.setProperty("--bg-c",t[0]);d.style.setProperty("--tx-c",t[1])}
 
-    var c=el("div","hc");place(c,1,1);g.appendChild(c);
+  function render(){
+    var s=S(),n=s.P.length,g=$("grid"),rows=["40px"];
+    for(var p=1;p<=n;p++){rows.push("58px");if(s.B.indexOf(p)>-1)rows.push("28px")}
+    g.style.gridTemplateRows=rows.join(" ");
+    g.innerHTML="";
+    $("crumb").textContent=SNAME[session]+(value?"  ›  "+value:"");
+    document.querySelectorAll(".lbtn").forEach(function(b){b.classList.toggle("on",mode==="lab"&&b.textContent===value)});
+
+    var c=el("div","hc");pl(c,1,1);g.appendChild(c);
+    DAYS.forEach(function(d,i){var h=el("div","hc",d);pl(h,1,2+i);g.appendChild(h)});
     s.P.forEach(function(t,i){
-      var h=el("div","hc");place(h,1,col(i+1));
-      h.appendChild(el("div",null,t[0]));h.appendChild(el("div",null,t[1]));h.appendChild(el("b",null,i+1));
-      g.appendChild(h);
+      var tc=el("div","tc");pl(tc,rowOf(i+1),1);
+      tc.appendChild(el("span","pn","P"+(i+1)));
+      tc.appendChild(el("div",null,pad(t[0])));tc.appendChild(el("div",null,pad(t[1])));
+      g.appendChild(tc);
     });
     s.B.forEach(function(b,i){
-      var cn=1+b+i+1,h=el("div","hc rh","");place(h,1,cn);h.appendChild(el("b",null,"·"));g.appendChild(h);
-      var r=el("div","rehat","REHAT");r.style.gridColumn=cn;g.appendChild(r);
+      var r=el("div","rehat","REHAT   "+pad(s.P[b-1][1])+" – "+pad(s.P[b][0]));
+      r.style.gridRow=brow(i);r.style.gridColumn="1 / -1";g.appendChild(r);
     });
 
     DAYS.forEach(function(dn,di){
-      var dl=el("div","dl",dn);place(dl,2+di,1);g.appendChild(dl);
       for(var p=1;p<=n;p++)(function(p){
-        var cell=el("div","cell");place(cell,2+di,col(p));
+        var cell=el("div","cell");pl(cell,rowOf(p),2+di);
         cell.onclick=function(){openModal(null,{day:di,start:p})};
         cell.addEventListener("dragover",function(ev){ev.preventDefault();cell.classList.add("over")});
         cell.addEventListener("dragleave",function(){cell.classList.remove("over")});
@@ -101,16 +112,17 @@
       })(p);
     });
 
-    entries.filter(function(e){return e.session===session&&e[mode]===value}).forEach(function(e){g.appendChild(card(e))});
+    var vis=entries.filter(function(e){return e.session===session&&e[mode]===value});
+    vis.forEach(function(e){g.appendChild(card(e))});
+    renderList(vis);
   }
 
   function card(e){
-    var d=el("div","entry"),t=theme(e.teacher);
-    d.tabIndex=0;d.draggable=true;d.dataset.len=Math.min(e.len,3);d.title="Click to edit";
-    d.style.setProperty("--bg-c",t[0]);d.style.setProperty("--bd-c",t[1]);d.style.setProperty("--tx-c",t[2]);
-    place(d,2+e.day,col(e.start),e.len);
-    d.appendChild(el("div","cls",mode==="cls"?e.lab:e.cls));
-    d.appendChild(el("div","tch",(mode==="teacher"?e.lab:e.teacher)+(e.subject?" · "+e.subject:"")));
+    var d=el("div","entry"),ps=parts(e);
+    d.tabIndex=0;d.draggable=true;d.title="Click to edit";paint(d,e);
+    pl(d,rowOf(e.start),2+e.day,e.len);
+    d.appendChild(el("b",null,ps[0]||""));
+    ps.slice(1,e.len===1?3:5).forEach(function(t){d.appendChild(el("span",null,t))});
     var x=el("button","del","×");x.type="button";x.setAttribute("aria-label","Delete "+e.cls);
     x.onclick=function(ev){ev.stopPropagation();remove(e.id)};
     d.appendChild(x);
@@ -122,6 +134,20 @@
     });
     d.addEventListener("dragend",function(){d.classList.remove("dragging");$("grid").classList.remove("drag")});
     return d;
+  }
+
+  // Left-hand list: every session in this view, newest layout first by day and period.
+  function renderList(vis){
+    var l=$("list");l.innerHTML="";
+    vis.slice().sort(function(a,b){return a.day-b.day||a.start-b.start}).forEach(function(e){
+      var d=el("div","entry item"),ps=parts(e);paint(d,e);d.tabIndex=0;
+      d.appendChild(el("b",null,ps[0]||""));
+      if(ps[1])d.appendChild(el("span",null,ps[1]));
+      d.appendChild(el("span",null,DAYS[e.day].slice(0,3)+" · P"+e.start+(e.len>1?"–"+(e.start+e.len-1):"")));
+      d.onclick=function(){openModal(e)};
+      d.onkeydown=function(ev){if(ev.key==="Enter")openModal(e)};
+      l.appendChild(d);
+    });
   }
 
   function move(id,day,start){
@@ -147,9 +173,9 @@
 
   function openModal(e,pre){
     pre=pre||{};editing=e?e.id:null;
-    $("mTitle").textContent=(e?"Edit session":"Add session")+" · "+(session==="pagi"?"Sesi Pagi":"Sesi Petang");
+    $("mTitle").textContent=(e?"Edit session":"Add session")+" · "+SNAME[session];
     var st=$("mStart");st.innerHTML="";
-    S().P.forEach(function(t,i){opt(st,i+1,"Period "+(i+1)+" ("+t[0]+")")});
+    S().P.forEach(function(t,i){opt(st,i+1,"Period "+(i+1)+" ("+pad(t[0])+")")});
     $("mLab").value=e?e.lab:(mode==="lab"&&value?value:LABS[0]);
     $("mDay").value=e?e.day:(pre.day||0);
     st.value=e?e.start:(pre.start||1);
@@ -172,16 +198,21 @@
       teacher:canon("teacher",teacher),cls:canon("cls",cls),subject:$("mSubject").value.trim()};
     var err=conflict(e,editing);
     if(err){$("mErr").textContent=err;return}
-    if(editing)entries=entries.map(function(o){return o.id===editing?e:o});else entries.push(e);
+    var was=editing;
+    if(was)entries=entries.map(function(o){return o.id===was?e:o});else entries.push(e);
     save();value=e[mode];refreshValues();render();closeModal();
-    toast((editing?"Updated ":"Added ")+e.cls+" · "+e.lab+", "+DAYS[e.day]+", period "+e.start+".");
+    toast((was?"Updated ":"Added ")+e.cls+" · "+e.lab+", "+DAYS[e.day]+", period "+e.start+".");
   });
   $("mDel").onclick=function(){var id=editing;closeModal();remove(id)};
   $("mCancel").onclick=closeModal;
   $("modal").addEventListener("mousedown",function(ev){if(ev.target===$("modal"))closeModal()});
   document.addEventListener("keydown",function(ev){if(ev.key==="Escape")closeModal()});
 
-  LABS.forEach(function(l){opt($("mLab"),l,l)});
+  LABS.forEach(function(l){opt($("mLab"),l,l);
+    var b=el("button","nav lbtn",l);b.type="button";
+    b.onclick=function(){mode="lab";$("vMode").value="lab";value=l;refreshValues();render()};
+    $("labNav").appendChild(b);
+  });
   DAYS.forEach(function(d,i){opt($("mDay"),i,d)});
   [1,2,3,4].forEach(function(n){opt($("mLen"),n,n+(n===1?" period":" periods"))});
 
@@ -198,6 +229,7 @@
   $("printBtn").onclick=function(){window.print()};
 
   var n=new Date();
+  $("yr").textContent=n.getFullYear();
   $("gen").textContent="Timetable generated: "+n.getDate()+"/"+(n.getMonth()+1)+"/"+n.getFullYear();
   refreshValues();render();
 })();
